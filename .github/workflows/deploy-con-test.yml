@@ -1,0 +1,50 @@
+name: Desplegar con Pruebas
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Aquí definimos todos los trabajos del pipeline
+jobs:
+  # ------ JOB 1: PROBAR EL CÓDIGO ------
+  test:
+    name: 🧪 Pruebas de Calidad
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Ejecutar script de prueba
+        # Este paso ejecuta nuestro script. Si falla, todo el job 'test' fallará.
+        run: ./scripts/test-contenido.sh
+
+  # ------ JOB 2: DESPLEGAR EL SITIO ------
+  deploy:
+    name: 🚀 Despliegue a Producción
+    # ¡ESTA ES LA LÍNEA MÁS IMPORTANTE!
+    # 'needs: test' crea una dependencia. El job 'deploy'
+    # NO se ejecutará hasta que el job 'test' termine exitosamente.
+    needs: test
+
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Construir el artefacto del sitio
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+
+      - name: Desplegar en GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
